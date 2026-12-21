@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slotbook — Booking automation demo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f6ef;color:#163f39;font:15px/1.5 Arial,sans-serif}main{max-width:1140px;margin:auto;padding:0 28px 32px}header,section,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:10px}header{padding:20px 0;border-bottom:1px solid #d3ded5}strong{font-size:22px;letter-spacing:-1px}i{display:inline-block;background:#17483e;color:#d8ff98;font: bold 21px Arial;padding:5px 9px;border-radius:10px;margin-right:8px}small,label{font-size:12px;color:#526962}label{display:block;font-weight:bold;margin:12px 0 5px}button,select{border:1px solid #ccdad2;color:inherit;background:white;padding:10px 13px;border-radius:9px;cursor:pointer;font:inherit}button{font-size:13px;font-weight:bold}button:hover{border-color:#14664e;background:#eff9ef}button:disabled{cursor:default;opacity:.55}h1{font-size:clamp(30px,4vw,46px);letter-spacing:-1.6px;margin:24px 0 0;line-height:1.22}p{margin:6px 0 22px;color:#526962}h2{font-size:18px;margin:0;letter-spacing:-.35px}.grid{display:grid;grid-template-columns:35% 1fr;gap:20px;align-items:start}article{border-radius:20px;padding:22px;background:white;border:1px solid #dae1da;min-width:0}article:first-child{background:#e1eee4}select{width:100%;font-size:14px}.msg{background:white;border-radius:2px 13px 13px;padding:12px;margin:16px 0;color:#214c43}.dark{background:#164b40;color:white;border:none}.dark:hover{background:#216757}#hold{width:100%;padding:14px;margin-top:19px;font-size:15px}#result{margin:10px 0 0;font-size:14px}#stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:20px 0}#stats div{background:#f2f5ef;border-radius:12px;padding:12px}#stats div:first-child{background:#dcf6a4}#stats b{display:block;font-size:30px;line-height:1.2}#stats span{font-size:13px}.row{padding:14px 0;border-top:1px solid #e4eae5;font-size:14px;flex-wrap:wrap}.row small{display:block}.row button{font-size:12px;padding:7px}.tag{border-radius:12px;padding:3px 9px;background:#edf0f2;font-size:12px}.held{background:#fff0c7;color:#78500b}.confirmed{background:#dbf5e3;color:#15623a}nav{gap:5px;flex-wrap:wrap}.log{margin-top:13px;padding:14px;background:#143d37;color:white;border-radius:12px;font-size:13px}.log b{color:#daf7a9}.log div{margin-top:5px}footer{margin:18px 0;color:#61786c;font-size:13px}#slots{display:flex;gap:6px;flex-wrap:wrap}#slots button[aria-pressed=true]{background:#164b40;color:white}#slots button:disabled{text-decoration:line-through}#slots button{padding:9px}header span{font-size:13px} [dir=rtl]{line-height:1.7} @media(max-width:850px){.grid{grid-template-columns:1fr}main{padding:0 14px}article{padding:16px}header span{display:none}.row{gap:6px}#stats div{padding:8px}}
+</style>
+<main>
+<header><strong><i>✓</i>Slotbook</strong><span>Interactive demo &nbsp; / &nbsp; Synthetic data</span><button id="reset">↻ Reset demo</button></header>
+<h1>From request to reservation</h1>
+<p>Choose a time on the left, then confirm or decline the request at the front desk. Watch the same slot update.</p>
+<div class="grid"><article id="guest">
+<section><h2 id="title"></h2><button id="lang"></button></section>
+<div class="msg" id="msg"></div>
+<div id="fields"></div>
+<label id="time"></label><div id="slots"></div>
+<button class="dark" id="hold"></button><div role="status" id="result"></div>
+</article><article>
+<section><h2>Front desk</h2><button id="advance">+30 min</button></section>
+<div id="stats"></div>
+<section><small>Today · 30-minute visits · KSA</small><small id="clock"></small></section>
+<div id="rows"></div>
+<div class="log" aria-live="polite"><b>Activity · latest first</b><div id="log"></div></div>
+</article></div>
+<footer>Portfolio demo by Abeer Alharbi · Simulated time and bookings. No messages, payments or external writes. Refresh to reset.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const branches=['North','South'],services=['Haircut','Styling'],teams=[['Noor','Sam'],['Dana','Rami']],times=['16:00','16:30','17:00','17:30'];
+let ar=false,branch=0,service=0,staff=0,slot=0,now=0,rows=[],events=[],last=null;
+const t=(en,arabic)=>ar?arabic:en;
+const clock=min=>String(13+Math.floor(min/60)).padStart(2,'0')+':'+String(min%60).padStart(2,'0');
+function note(s){events.unshift(clock(now)+' · '+s);events.length=Math.min(3,events.length)}
+function reset(){
+ now=0;branch=staff=service=slot=0;last=null;
+ rows=[{id:101,b:0,s:0,v:1,time:1,state:'confirmed'},{id:102,b:1,s:0,v:0,time:3,state:'cancelled'}];
+ events=[];note('Sample appointments loaded. Ready for a request.');fields();render()
+}
+function fields(){
+ $('guest').dir=ar?'rtl':'ltr';$('guest').lang=ar?'ar':'en';
+ $('title').textContent=t('Guest booking','حجز موعد');$('lang').textContent=t('العربية','English');
+ $('msg').textContent=t('Welcome! Choose your branch, service and stylist for today.','أهلًا! اختاري الفرع والخدمة والموظف لموعد اليوم.');
+ $('fields').innerHTML=[
+ [t('Branch','الفرع'),ar?['الشمال','الجنوب']:branches,branch],
+ [t('Service','الخدمة'),ar?['قص شعر','تسريحة']:services,service],
+ [t('Stylist','الموظف'),teams[branch],staff]
+ ].map(([label,opts,value],i)=>'<label for="f'+i+'">'+label+'</label><select id="f'+i+'">'+opts.map((o,j)=>'<option '+(value===j?'selected':'')+'>'+o+'</option>').join('')+'</select>').join('');
+ for(let i=0;i<3;i++)$('f'+i).onchange=ev=>{
+ const k=ev.target.selectedIndex;
+ if(i===0){branch=k;staff=0;fields()}else if(i===1)service=k;else staff=k;
+ slot=-1;last=null;render()};
+ $('time').textContent=t('Time · today','الوقت · اليوم');$('hold').textContent=t('Request appointment','طلب موعد')
+}
+function busy(i){return rows.some(r=>r.b===branch&&r.s===staff&&r.time===i&&['held','confirmed'].includes(r.state))}
+function render(){
+ if(busy(slot))slot=-1;
+ $('slots').innerHTML=times.map((x,i)=>'<button aria-pressed="'+(i===slot)+'" '+(busy(i)?'disabled':'')+'>'+x+'</button>').join('');
+ [...$('slots').children].forEach((b,i)=>b.onclick=()=>{slot=i;last=null;render()});
+ $('hold').disabled=slot<0;
+ const state={held:'بانتظار التأكيد',confirmed:'مؤكد',cancelled:'ملغى',expired:'انتهت المهلة',declined:'مرفوض'};
+ $('result').textContent=last?'#'+last.id+' · '+t(last.state,state[last.state]):t('A request holds the slot for 30 minutes.','نحتفظ بالموعد مؤقتًا لمدة ٣٠ دقيقة.');
+ $('stats').innerHTML=['held','confirmed','released'].map((s,i)=>'<div><span>'+['On hold','Confirmed','Released'][i]+'</span><b>'+rows.filter(r=>i===2?['expired','cancelled','declined'].includes(r.state):r.state===s).length+'</b></div>').join('');
+ $('clock').textContent='Demo clock '+clock(now);$('advance').disabled=now>=150;
+ $('rows').innerHTML=[...rows].reverse().map(r=>{
+ const actions=r.state==='held'?['Confirm','Decline']:r.state==='confirmed'?['Cancel']:[];
+ return '<div class="row"><div><b>#'+r.id+' · '+times[r.time]+' · '+branches[r.b]+'</b><small>'+services[r.v]+' / '+teams[r.b][r.s]+(r.state==='held'?' · until '+clock(r.exp):'')+'</small></div><nav><span class="tag '+r.state+'">'+r.state+'</span>'+actions.map(a=>'<button data-id="'+r.id+'" '+(a==='Confirm'?'class="dark"':'')+'>'+a+'</button>').join('')+'</nav></div>'
+ }).join('');
+ $('log').innerHTML=events.map(x=>'<div>'+x+'</div>').join('')
+}
+$('rows').onclick=e=>{
+ let r=rows.find(x=>x.id===Number(e.target.dataset.id));if(!r)return;
+ let next=({held:{Confirm:'confirmed',Decline:'declined'},confirmed:{Cancel:'cancelled'}})[r.state]?.[e.target.textContent];if(!next)return;
+ r.state=next;note('#'+r.id+' '+next+' · slot '+(next==='confirmed'?'reserved':'released'));render()
+};
+$('hold').onclick=()=>{
+ if(slot<0||busy(slot))return;
+ last={id:101+rows.length,b:branch,s:staff,v:service,time:slot,state:'held',exp:now+30};rows.push(last);
+ note('#'+last.id+' · '+times[slot]+' on hold for '+teams[branch][staff]);render()
+};
+$('advance').onclick=()=>{if(now>=150)return;now+=30;note('Clock advanced by 30 minutes.');for(const r of rows)if(r.state==='held'&&r.exp<=now){r.state='expired';note('#'+r.id+' expired · slot released')}render()};
+$('lang').onclick=()=>{ar=!ar;fields();render()};$('reset').onclick=reset;reset()
+</script></html>

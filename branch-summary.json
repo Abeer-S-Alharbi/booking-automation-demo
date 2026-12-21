@@ -1,0 +1,72 @@
+{
+  "name": "Slotbook - Branch summary (practice)",
+  "nodes": [
+    {
+      "name": "Run sample",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "id": "36ad80e4-45a1-4820-b00b-0751ee228ba5",
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Example bookings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "de0be3e8-754e-4ad6-af8c-86b4d6c1ed59",
+      "position": [
+        250,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return [\n  {json:{branch:'North',status:'confirmed'}},\n  {json:{branch:'North',status:'held'}},\n  {json:{branch:'South',status:'cancelled'}},\n  {json:{branch:'South',status:'confirmed'}}\n];",
+        "mode": "runOnceForAllItems"
+      }
+    },
+    {
+      "name": "Branch summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "0fe1b36f-410f-4c4a-8e33-828e3dd473c8",
+      "position": [
+        500,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const groups = new Map();\nfor (const {json:row} of $input.all()) {\n  if (!['North','South'].includes(row.branch) ||\n      !['held','confirmed','cancelled','declined','expired'].includes(row.status))\n    throw new Error('Check branch and status');\n  const group = groups.get(row.branch) || {branch:row.branch,total:0,confirmed:0,held:0,released:0};\n  group.total++;\n  group[['confirmed','held'].includes(row.status) ? row.status : 'released']++;\n  groups.set(row.branch,group);\n}\nreturn Array.from(groups.values(),json=>({json}));",
+        "mode": "runOnceForAllItems"
+      }
+    }
+  ],
+  "connections": {
+    "Run sample": {
+      "main": [
+        [
+          {
+            "node": "Example bookings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Example bookings": {
+      "main": [
+        [
+          {
+            "node": "Branch summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
